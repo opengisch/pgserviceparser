@@ -3,7 +3,7 @@
 import traceback
 from enum import IntEnum
 
-from .compat import QtCore, QtWidgets
+from .compat import _QGIS, QtCore, QtWidgets
 
 QDialog = QtWidgets.QDialog
 QDialogButtonBox = QtWidgets.QDialogButtonBox
@@ -21,13 +21,15 @@ QToolButton = QtWidgets.QToolButton
 QVBoxLayout = QtWidgets.QVBoxLayout
 QWidget = QtWidgets.QWidget
 
-try:
-    from qgis.core import Qgis
-    from qgis.gui import QgsMessageBar
+HAS_QGS_MESSAGE_BAR = False
+if _QGIS:
+    try:
+        from qgis.core import Qgis
+        from qgis.gui import QgsMessageBar
 
-    HAS_QGS_MESSAGE_BAR = True
-except ImportError:
-    HAS_QGS_MESSAGE_BAR = False
+        HAS_QGS_MESSAGE_BAR = True
+    except ImportError:
+        pass
 
 
 class MessageLevel(IntEnum):

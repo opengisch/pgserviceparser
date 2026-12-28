@@ -4,12 +4,16 @@ Uses ``qgis.PyQt`` when running inside QGIS (works with both Qt 5 and Qt 6),
 otherwise falls back to ``PyQt6``.
 """
 
-try:
-    from qgis.PyQt import QtCore, QtGui, QtWidgets
+import sys
 
-    _QGIS = True
-except ImportError:
-    _QGIS = False
+# A standalone PyQt6 application may also have QGIS on its Python path.
+# Check for a running application without importing a second Qt binding.
+_qgs_application = getattr(sys.modules.get("qgis.core"), "QgsApplication", None)
+_QGIS = _qgs_application is not None and isinstance(_qgs_application.instance(), _qgs_application)
+
+if _QGIS:
+    from qgis.PyQt import QtCore, QtGui, QtWidgets
+else:
     try:
         from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: F401
     except ImportError:
