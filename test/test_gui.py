@@ -13,10 +13,13 @@ modified.  A QApplication is created once for the whole test session.
 
 import os
 import shutil
+import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from pgserviceparser.gui.compat import QtCore, QtWidgets
+from pgserviceparser.gui.compat import QtCore, QtGui, QtWidgets
 
 QApplication = QtWidgets.QApplication
 
@@ -24,6 +27,42 @@ QApplication = QtWidgets.QApplication
 _app = QApplication.instance() or QApplication([])
 
 PGSERVICEPARSER_SRC_PATH = Path(os.environ["PGSERVICEPARSER_SRC_DIR"])
+
+
+class TestQtBindingSelection(unittest.TestCase):
+    @patch.dict(sys.modules)
+    def _load_gui(self, running):
+        # Exercise import-time selection in isolation from the rest of the GUI tests.
+        for name in list(sys.modules):
+            if name == "pgserviceparser" or name.startswith("pgserviceparser."):
+                del sys.modules[name]
+
+        class FakeQgsApplication:
+            @staticmethod
+            def instance():
+                return FakeQgsApplication() if running else None
+
+        levels = SimpleNamespace(Success=0, Warning=1, Critical=2)
+        sys.modules["qgis"] = SimpleNamespace()
+        sys.modules["qgis.core"] = SimpleNamespace(
+            QgsApplication=FakeQgsApplication, Qgis=SimpleNamespace(MessageLevel=levels)
+        )
+        sys.modules["qgis.PyQt"] = SimpleNamespace(QtCore=QtCore, QtGui=QtGui, QtWidgets=QtWidgets)
+        sys.modules["qgis.gui"] = SimpleNamespace(QgsMessageBar=QtWidgets.QWidget)
+
+        from pgserviceparser.gui import compat, message_bar
+
+        return compat, message_bar
+
+    def test_standalone_with_qgis_bindings(self):
+        compat, message_bar = self._load_gui(running=False)
+        self.assertFalse(compat._QGIS)
+        self.assertFalse(message_bar.HAS_QGS_MESSAGE_BAR)
+
+    def test_running_qgis(self):
+        compat, message_bar = self._load_gui(running=True)
+        self.assertTrue(compat._QGIS)
+        self.assertTrue(message_bar.HAS_QGS_MESSAGE_BAR)
 
 
 class _TempServiceFileMixin:

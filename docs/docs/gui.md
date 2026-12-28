@@ -14,7 +14,8 @@ This pulls in [PyQt6](https://pypi.org/project/PyQt6/) as an additional dependen
 
 !!! note "QGIS compatibility"
     When running inside **QGIS**, the bundled `qgis.PyQt` bindings are used
-    automatically — no separate PyQt6 install is needed.
+    automatically — no separate PyQt6 install is needed. A standalone
+    application uses PyQt6 even when QGIS is also on its Python path.
 
 ## Launching the application
 
